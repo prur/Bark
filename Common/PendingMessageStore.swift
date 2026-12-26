@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(RealmSwift)
 import RealmSwift
+#endif
 
 /// Durable handoff from the notification extension to the app's private Realm.
 struct PendingMessageStore {
@@ -16,6 +18,7 @@ struct PendingMessageStore {
         return url
     }
 
+#if canImport(RealmSwift)
     struct ImportResult {
         let didChangeMessages: Bool
         let expiredIDs: [String]
@@ -112,4 +115,5 @@ struct PendingMessageStore {
         for entry in expiredPending where !failedIDs.contains(entry.message.id) { try? remove(entry.url) }
         return ImportResult(didChangeMessages: didChange, expiredIDs: deletedIDs, expiredImageURLs: Array(Set(deletedImages)))
     }
+#endif
 }

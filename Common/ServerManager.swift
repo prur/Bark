@@ -6,10 +6,9 @@
 //  Copyright © 2018年 Fin. All rights reserved.
 //
 
+import Foundation
 import RxCocoa
 import RxSwift
-import SwiftUI
-import UIKit
 import SwiftyJSON
 
 let defaultServer = "https://bark.sanbox.cc"
@@ -64,7 +63,8 @@ class Server: Codable {
 }
 
 class ServerManager: NSObject {
-    static let shared = ServerManager()
+    // Callers and registration callbacks mutate state on the main thread.
+    nonisolated(unsafe) static let shared = ServerManager()
     private var persistServers: ([Server]) -> Void = { Settings[.servers] = $0 }
 
     /// In-memory dependencies for regression tests; never touches saved servers.
@@ -178,8 +178,13 @@ class ServerManager: NSObject {
     private var syncingToken: String?
     private var syncingServerIDs: [String] = []
     /// 同步所有 server
-    func syncAllServers() {
-        guard let token = Client.shared.deviceToken.value, token.count > 0 else {
+    func syncAllServers(deviceToken: String? = nil) {
+        #if os(iOS)
+        let token = deviceToken ?? Client.shared.deviceToken.value
+        #else
+        let token = deviceToken
+        #endif
+        guard let token, !token.isEmpty else {
             return
         }
         syncAllServers(token: token) { server, token in

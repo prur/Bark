@@ -27,10 +27,11 @@ class NotificationService: UNNotificationServiceExtension {
             let processors: [NotificationContentProcessorItem] = [
                 .ciphertext,
                 .markdown,
-                .level,
                 .badge,
                 .autoCopy,
                 .archive,
+                .soundUrl,
+                .level,
                 .mute,
                 .call,
                 .setImage,

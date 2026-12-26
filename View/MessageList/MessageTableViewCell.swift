@@ -23,6 +23,13 @@ class MessageTableViewCell: UITableViewCell {
         }
     }
 
+    /// 是否置顶（仅群组显示模式下的单条消息使用）
+    var isPinned: Bool = false {
+        didSet {
+            messageView.datePrefix = isPinned ? "pinGroup".localized : nil
+        }
+    }
+
     var tapAction: ((_ message: MessageItemModel, _ sourceView: MessageItemView) -> Void)? {
         didSet {
             messageView.tapAction = tapAction
@@ -32,6 +39,7 @@ class MessageTableViewCell: UITableViewCell {
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         self.selectionStyle = .none
+        self.backgroundColor = .clear
         self.contentView.backgroundColor = BKColor.background.primary
         self.contentView.addSubview(messageView)
         messageView.snp.makeConstraints { make in
@@ -55,6 +63,9 @@ class MessageGroupTableViewCell: UITableViewCell {
         return panel
     }()
 
+    /// 长按分组卡片弹出操作菜单
+    private lazy var contextMenuInteraction = UIContextMenuInteraction(delegate: self)
+
     /// 消息列表，最多显示 5 条，如果不足5条，多余的会隐藏
     private let messageViews = [
         MessageItemView(),
@@ -77,6 +88,13 @@ class MessageGroupTableViewCell: UITableViewCell {
             refreshViewState()
             refreshLayout()
             self.contentView.layoutIfNeeded()
+        }
+    }
+
+    /// 是否置顶
+    var isPinned: Bool = false {
+        didSet {
+            refreshPinViewState()
         }
     }
     
@@ -142,6 +160,11 @@ class MessageGroupTableViewCell: UITableViewCell {
             groupHeader.clearAction = newValue
         }
     }
+
+    /// 切换分组置顶状态
+    var pinAction: (() -> Void)? = nil
+    /// 长按菜单删除分组（需要二次确认）
+    var menuDeleteAction: (() -> Void)? = nil
     
     var tapAction: ((_ message: MessageItemModel, _ sourceView: MessageItemView) -> Void)? = nil
 
@@ -151,6 +174,7 @@ class MessageGroupTableViewCell: UITableViewCell {
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         self.selectionStyle = .none
+        self.backgroundColor = .clear
         
         self.contentView.addSubview(panel)
         panel.addSubview(groupHeader)
@@ -162,6 +186,7 @@ class MessageGroupTableViewCell: UITableViewCell {
         panel.snp.makeConstraints { make in
             make.edges.equalToSuperview()
         }
+        panel.addInteraction(contextMenuInteraction)
         
         groupHeader.snp.remakeConstraints { make in
             groupHeaderTopConstraint = make.top.equalToSuperview().offset(0).constraint
@@ -195,6 +220,9 @@ class MessageGroupTableViewCell: UITableViewCell {
     
     /// 更新UI
     private func refreshViewState() {
+        groupHeader.alpha = isExpanded ? 1 : 0
+        refreshPinViewState()
+        
         self.messageViews.first?.panel.isUserInteractionEnabled = isExpanded
         self.contentView.gestureRecognizers?.first?.isEnabled = !isExpanded
         
@@ -205,6 +233,11 @@ class MessageGroupTableViewCell: UITableViewCell {
                 view.maskAlpha = index == 0 ? 0 : CGFloat(index + 1) * 0.01
             }
         }
+    }
+
+    /// 只有收缩的置顶分组才在时间前显示「置顶」
+    private func refreshPinViewState() {
+        messageViews[0].datePrefix = (isPinned && !isExpanded) ? "pinGroup".localized : nil
     }
 
     /// 更新布局
@@ -262,5 +295,65 @@ class MessageGroupTableViewCell: UITableViewCell {
                 }
             }
         }
+    }
+}
+
+extension MessageGroupTableViewCell: UIContextMenuInteractionDelegate {
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        configurationForMenuAtLocation location: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        // 只有收缩的分组才支持长按操作
+        guard !isExpanded, cellData != nil else { return nil }
+
+        let isPinned = self.isPinned
+
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+            let pinMenuAction = UIAction(
+                title: (isPinned ? "unpinGroup" : "pinGroup").localized,
+                image: UIImage(systemName: isPinned ? "pin.slash" : "pin")
+            ) { _ in
+                self?.pinAction?()
+            }
+
+            let removeAction = UIAction(
+                title: "removeMessage".localized,
+                image: UIImage(systemName: "trash"),
+                attributes: .destructive
+            ) { [weak self] _ in
+                // 删除前需要用户确认
+                self?.menuDeleteAction?()
+            }
+
+            return UIMenu(children: [pinMenuAction, removeAction])
+        }
+    }
+
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        previewForHighlightingMenuWithConfiguration configuration: UIContextMenuConfiguration
+    ) -> UITargetedPreview? {
+        // 只让叠放的卡片参与浮起动画，排除 cell 的空白区域
+        let frontCard = messageViews[0].panel
+        let frontRect = frontCard.convert(frontCard.bounds, to: panel)
+        let visiblePath = UIBezierPath(
+            roundedRect: frontRect,
+            cornerRadius: frontCard.layer.cornerRadius
+        )
+
+        // 把下面露出的那张卡片也合进预览范围
+        let backCard = messageViews[1].panel
+        if !messageViews[1].isHidden {
+            let backRect = backCard.convert(backCard.bounds, to: panel)
+            visiblePath.append(UIBezierPath(
+                roundedRect: backRect,
+                cornerRadius: backCard.layer.cornerRadius
+            ))
+        }
+
+        let parameters = UIPreviewParameters()
+        parameters.backgroundColor = .clear
+        parameters.visiblePath = visiblePath
+        return UITargetedPreview(view: panel, parameters: parameters)
     }
 }

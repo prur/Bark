@@ -45,7 +45,7 @@ def check_dependencies():
     lock = ROOT / "Podfile.lock"
     manifest = ROOT / "Pods/Manifest.lock"
     if not manifest.exists() or lock.read_bytes() != manifest.read_bytes():
-        raise ValueError("Pods do not match Podfile.lock; use CocoaPods 1.16.2: bundle exec pod install --deployment")
+        raise ValueError("Pods do not match Podfile.lock; use CocoaPods 1.17.0: bundle exec pod install --deployment")
 
 
 def signing_profiles():
@@ -92,6 +92,8 @@ def doctor():
 
 def verify_app(app, expected_device=None):
     run(["codesign", "--verify", "--deep", "--strict", str(app)])
+    if (app / "Watch").exists():
+        raise ValueError("The iPhone-only release must not embed Watch content")
     bundles = [app, *sorted((app / "PlugIns").glob("*.appex"))]
     result = []
     for bundle in bundles:

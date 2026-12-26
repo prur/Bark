@@ -28,7 +28,7 @@ regenerate signing assets, uninstall the app, or clear production data.
 ## Local build and verification
 
 Use Xcode 27.0 (27A266a), `Bark.xcworkspace`, and the committed Podfile/SPM
-lockfiles. CocoaPods is pinned to 1.16.2. On a new checkout use Ruby 3.4,
+lockfiles. CocoaPods is pinned to 1.17.0 for the December 2026 upstream sync. On a new checkout use Ruby 3.4,
 `bundle install`, then `bundle exec pod install --deployment`; do not update
 Pods merely to make a build pass.
 
@@ -652,3 +652,16 @@ Both post-merge workflows passed, including final merge
 local evidence under `build/backup-watch-20261106/` for source, test, installation
 and distinct acceptance records. No third-location/password-vault or full-host
 restore proof is added by this delivery.
+
+## December 2026 iPhone upstream synchronization
+
+The iPhone release integrates Finb/Bark master at 7030231 (2026-12-25).
+The Watch source and standalone targets are retained for a later adaptation;
+the Bark scheme no longer embeds or builds the Watch app, and the iPhone does
+not activate its Watch synchronization service. Four existing Ad Hoc profiles
+remain the release boundary. The new SoundUrl processor uses the existing
+Sanbox shared sound directory and runs after durable history handoff, before
+level/call processing. The upstream removal of Realm from the extension is
+compatible with the pending-message writer; only the main app compiles the
+Realm import and acknowledgement logic. Registration still uses POST and saves
+each successful response immediately. The Realm schema remains 19.

@@ -12,3 +12,4 @@ __pycache__/
 ._.*
 xcuserdata
 buildServer.json
+*.p8

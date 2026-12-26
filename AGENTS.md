@@ -52,6 +52,7 @@ bundle exec fastlane beta
      - `ArchiveProcessor` - saves message to Realm database
      - `MuteProcessor` - handles group muting
      - `CallProcessor` - plays repeating sound for 30 seconds
+     - `SoundUrlProcessor` - downloads a sound from the `soundUrl` parameter (e.g. TTS clip) and uses it as the notification sound
      - `ImageProcessor` - downloads and attaches images
      - `IconProcessor` - sets custom notification icon (iOS 15+, runs last as it may timeout)
 
@@ -137,6 +138,7 @@ Order matters - processors run sequentially in `NotificationService.swift`:
 - Localization is managed via `Localizable.xcstrings`
 - Custom notification sounds are in `Sounds/` directory
 - Code signing is disabled for Pods (see Podfile post_install)
+- **Do not use simulators for testing.** If simulator testing is absolutely necessary, you must obtain my approval beforehand.
 
 ## Testing
 
