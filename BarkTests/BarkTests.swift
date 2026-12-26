@@ -147,6 +147,7 @@ class BarkTests: XCTestCase {
         XCTAssertNil(request.url?.query)
         let body = String(data: try XCTUnwrap(request.httpBody), encoding: .utf8)
         XCTAssertTrue(body?.contains("private-token") == true)
+        XCTAssertTrue(body?.contains("device_type=ios") == true)
         XCTAssertEqual(ServerManager.registrationKey(from: JSON(["data": ["key": "valid"]])), "valid")
         for invalid: Any in [NSNull(), 123, "", "   ", ["nested": "value"]] {
             XCTAssertNil(ServerManager.registrationKey(from: JSON(["data": ["key": invalid]])))

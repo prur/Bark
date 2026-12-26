@@ -7,7 +7,7 @@
 //
 
 import DefaultsKit
-import UIKit
+import Foundation
 
 enum BarkSettingKey: String {
     /// 存放key , 1.2.6 版本`之后`不再使用
@@ -20,9 +20,12 @@ enum BarkSettingKey: String {
     case currentServerId = "me.fin.bark.servers.currentServerId"
     
     case selectedViewControllerIndex = "me.fin.bark.selectedViewControllerIndex"
+
+    /// 已置顶的分组
+    case pinnedGroups = "me.fin.bark.pinnedGroups"
 }
 
-class BarkSettings {
+class BarkSettings: @unchecked Sendable {
     static let shared = BarkSettings()
     private init() {}
     
